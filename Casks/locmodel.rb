@@ -1,20 +1,17 @@
 cask "locmodel" do
-  version "3.6.5"
+  version "3.7.1"
   sha256 :no_check # The official download page does not publish a checksum.
 
-  url "https://locmodel.com/LocModel_#{version}_universal.dmg"
+  url "https://dl.locmodel.com/LocModel_#{version}_universal.dmg"
   name "LocModel"
   desc "Local AI model deployment and studio"
   homepage "https://locmodel.com/"
 
   livecheck do
-    # The homepage embeds schema.org JSON-LD for the app, and its
-    # "softwareVersion" field is the machine-readable release number.  It is
-    # used instead of the DMG filename because `url :url` inherits this cask's
-    # `#{version}` template, so the page it fetched contained only the *old*
-    # version and the check could never see a new release.
-    url "https://locmodel.com/"
-    regex(/"softwareVersion"\s*:\s*"(\d+(?:\.\d+)+)"/i)
+    # The official changelog links the current universal macOS DMG with its
+    # version in the filename.
+    url "https://locmodel.com/changelog.html"
+    regex(%r{https://dl\.locmodel\.com/LocModel_(\d+(?:\.\d+)+)_universal\.dmg}i)
   end
 
   depends_on :macos

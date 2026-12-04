@@ -65,9 +65,9 @@ WORK_FILE = REPO / "Casks/tokcos-work.rb"
 CLI_META_URL = f"{COS}/tokcos-cli/release/latest.json"
 CLI_FILE = REPO / "Formula/tokcos-cli.rb"
 
-# LocModel has no update API; its download page embeds schema.org JSON-LD whose
-# "softwareVersion" field is the release number the page was built for.
-LOCMODEL_PAGE = "https://locmodel.com/"
+# LocModel has no update API. Its official changelog links the current universal
+# macOS DMG from dl.locmodel.com, including the release version in the filename.
+LOCMODEL_PAGE = "https://locmodel.com/changelog.html"
 LOCMODEL_FILE = REPO / "Casks/locmodel.rb"
 
 # Zditor's Tauri updater feed advertises the version and every artifact URL.
@@ -543,26 +543,29 @@ def check_template(text: str, fragments: list[str], what: str) -> None:
 # --------------------------------------------------------------------------- #
 # locmodel  (Cask, macOS)
 #
-# Nothing machine-readable is served under api/latest.json or similar; the
-# download page embeds schema.org JSON-LD with "softwareVersion", and links the
-# universal DMG explicitly.
+# The official changelog links the current universal DMG via dl.locmodel.com.
+# Use that exact URL as both the version source and the artifact availability
+# check; the old homepage JSON-LD and locmodel.com artifact path are no longer
+# present after the download site redesign.
 # --------------------------------------------------------------------------- #
 def bump_locmodel() -> str | None:
     page = fetch_text(LOCMODEL_PAGE)
-    versions = re.findall(r'"softwareVersion"\s*:\s*"(\d+(?:\.\d+)+)"', page)
-    if not versions:
-        fail("locmodel: homepage no longer carries a schema.org softwareVersion")
+    artifacts = re.findall(
+        r"https://dl\.locmodel\.com/(LocModel_(\d+(?:\.\d+)+)_universal\.dmg)",
+        page,
+        flags=re.IGNORECASE,
+    )
+    if not artifacts:
+        fail("locmodel: changelog no longer links an official universal macOS DMG")
 
-    latest = versions[0]
-    filename = f"LocModel_{latest}_universal.dmg"
-    if f"https://locmodel.com/{filename}" not in page:
-        fail(f"locmodel: homepage reports {latest} but does not link {filename}")
+    filename, latest = artifacts[0]
+    url = f"https://dl.locmodel.com/{filename}"
 
     text = LOCMODEL_FILE.read_text(encoding="utf-8")
     check_template(text, ["LocModel_#{version}_universal.dmg"], "locmodel")
-    return bump_unchecked_cask(
-        LOCMODEL_FILE, latest, [f"https://locmodel.com/{filename}"], "locmodel"
-    )
+    if 'url "https://dl.locmodel.com/LocModel_#{version}_universal.dmg"' not in text:
+        fail("locmodel: Cask URL does not use the official dl.locmodel.com download host")
+    return bump_unchecked_cask(LOCMODEL_FILE, latest, [url], "locmodel")
 
 
 # --------------------------------------------------------------------------- #
