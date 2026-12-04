@@ -1,14 +1,14 @@
 cask "tokcos-work" do
-  version "1.5.1"
+  version "1.6.0"
 
   on_arm do
-    sha256 "9547a46fb91b222f70adaebf9b600cbbf57187c8378310db7c701f964f7940a0"
+    sha256 "0e3ea81367945daafe197e1b862d1640aeea53cbc9ca8d8501f6b4daa5264e33"
 
     url "https://tokcos-agent-1328134559.cos.eu-frankfurt.myqcloud.com/" \
         "tokcos-gui/release/#{version}/Tokcos%20Work-#{version}-arm64-mac.zip"
   end
   on_intel do
-    sha256 "25fec4fa43352de72132332a4d282f69e4e9f7d08c50845b42a5e9fff7c20b93"
+    sha256 "1c2df3ad380beffcbc4b28db3e77bc4a109e960947715db333471873c8143f5a"
 
     url "https://tokcos-agent-1328134559.cos.eu-frankfurt.myqcloud.com/" \
         "tokcos-gui/release/#{version}/Tokcos%20Work-#{version}-x64-mac.zip"
