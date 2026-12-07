@@ -37,3 +37,12 @@ brew install --cask locmodel
 ```sh
 brew install --cask zditor
 ```
+
+## h3-ncnn-vulkan
+
+```sh
+brew install h3-ncnn-vulkan
+```
+
+This installs the universal macOS command-line executable. Model weights are
+separate downloads from upstream and are not included in the Formula.

@@ -74,6 +74,10 @@ LOCMODEL_FILE = REPO / "Casks/locmodel.rb"
 ZDITOR_FEED = "https://zditor.com/api/releases"
 ZDITOR_FILE = REPO / "Casks/zditor.rb"
 
+# The GitHub release API exposes the latest tag and the versioned macOS asset.
+H3_RELEASE_API = "https://api.github.com/repos/nihui/h3-ncnn-vulkan/releases/latest"
+H3_FILE = REPO / "Formula/h3-ncnn-vulkan.rb"
+
 VERSION_RE = r'(?m)^(\s*version )"([^"]+)"'
 SHA256_RE = r'(?m)^(\s*sha256 )"[0-9a-f]{64}"'
 URL_LINE_RE = re.compile(r"^\s*url\s")
@@ -597,11 +601,99 @@ def bump_zditor() -> str | None:
     return bump_unchecked_cask(ZDITOR_FILE, latest, urls, "zditor")
 
 
+# h3-ncnn-vulkan  (Formula, macOS universal CLI)
+#
+# Releases are date-tagged. The latest GitHub release API provides the tag and
+# exact macOS ZIP URL. Hash the official asset locally and validate its layout
+# before updating the Formula.
+# --------------------------------------------------------------------------- #
+def bump_h3_ncnn_vulkan() -> str | None:
+    release = fetch_json(H3_RELEASE_API)
+    latest = release.get("tag_name", "")
+    if not re.fullmatch(r"\d{8}", latest):
+        fail(f"h3-ncnn-vulkan: unexpected release tag {latest!r}; expected YYYYMMDD")
+
+    filename = f"h3-ncnn-vulkan-{latest}-macos.zip"
+    assets = [asset for asset in release.get("assets", []) if asset.get("name") == filename]
+    if len(assets) != 1:
+        fail(f"h3-ncnn-vulkan: release {latest} must have exactly one {filename} asset")
+    url = assets[0].get("browser_download_url", "")
+    expected_url = f"https://github.com/nihui/h3-ncnn-vulkan/releases/download/{latest}/{filename}"
+    if url != expected_url:
+        fail(f"h3-ncnn-vulkan: GitHub API returned unexpected macOS asset URL {url!r}")
+
+    text = H3_FILE.read_text(encoding="utf-8")
+    current = read_declared_version(text, "h3-ncnn-vulkan")
+    if current == latest:
+        log(f"h3-ncnn-vulkan: already at {latest}")
+        return None
+
+    log(f"h3-ncnn-vulkan: {current} -> {latest}")
+    assert_not_a_downgrade(current, latest, "h3-ncnn-vulkan")
+
+    with tempfile.TemporaryDirectory() as workdir:
+        archive = Path(workdir) / filename
+        digest, size = download(url, archive)
+        with zipfile.ZipFile(archive) as package:
+            names = set(package.namelist())
+        reported_size = assets[0].get("size")
+        if reported_size is not None and reported_size != size:
+            fail(
+                f"h3-ncnn-vulkan: GitHub reports {reported_size} bytes for {filename}, "
+                f"but downloaded {size} bytes"
+            )
+        root = f"h3-ncnn-vulkan-{latest}-macos/"
+        required = {
+            f"{root}h3-ncnn-vulkan",
+            f"{root}share/doc/h3-ncnn-vulkan/README.md",
+            f"{root}share/doc/h3-ncnn-vulkan/LICENSE",
+        }
+        missing = required - names
+        if missing:
+            fail(f"h3-ncnn-vulkan: {filename} is missing expected layout entries: {sorted(missing)}")
+        license_prefix = f"{root}share/licenses/h3-ncnn-vulkan/"
+        if not any(name.startswith(license_prefix) and not name.endswith("/") for name in names):
+            fail(f"h3-ncnn-vulkan: {filename} contains no third-party license files")
+        log(f"  {filename}: sha256 {digest} ({size} bytes), archive layout verified")
+
+    published_digest = assets[0].get("digest")
+    if published_digest and published_digest != f"sha256:{digest}":
+        fail(
+            f"h3-ncnn-vulkan: GitHub reports {published_digest} for {filename}, "
+            f"but downloaded asset hashes to sha256:{digest}"
+        )
+
+    expected_url_line = (
+        'url "https://github.com/nihui/h3-ncnn-vulkan/releases/download/#{version}/'
+        'h3-ncnn-vulkan-#{version}-macos.zip"'
+    )
+    if expected_url_line not in text:
+        fail("h3-ncnn-vulkan: Formula URL template changed; review it before bumping")
+
+    updated, count = re.subn(VERSION_RE, lambda match: f'{match.group(1)}"{latest}"', text)
+    if count != 1:
+        fail(f"h3-ncnn-vulkan: expected exactly 1 version line, found {count}")
+    updated, count = re.subn(
+        r'(?m)^(\s*sha256 )"[0-9a-f]{64}"',
+        lambda match: f'{match.group(1)}"{digest}"',
+        updated,
+    )
+    if count != 1:
+        fail(f"h3-ncnn-vulkan: expected exactly 1 sha256 line, found {count}")
+
+    validate_no_leftovers(updated, current, [], "h3-ncnn-vulkan")
+    H3_FILE.write_text(updated, encoding="utf-8")
+    validate_ruby(H3_FILE)
+    return latest
+
+
+
 def main() -> int:
     work = bump_work()
     cli = bump_cli()
     locmodel = bump_locmodel()
     zditor = bump_zditor()
+    h3 = bump_h3_ncnn_vulkan()
 
     set_output("work_changed", "true" if work else "false")
     set_output("work_version", work or "")
@@ -611,9 +703,11 @@ def main() -> int:
     set_output("locmodel_version", locmodel or "")
     set_output("zditor_changed", "true" if zditor else "false")
     set_output("zditor_version", zditor or "")
-    set_output("changed", "true" if (work or cli or locmodel or zditor) else "false")
+    set_output("h3_changed", "true" if h3 else "false")
+    set_output("h3_version", h3 or "")
+    set_output("changed", "true" if (work or cli or locmodel or zditor or h3) else "false")
 
-    if not any((work, cli, locmodel, zditor)):
+    if not any((work, cli, locmodel, zditor, h3)):
         log("All Homebrew packages are already up to date.")
     return 0
 
