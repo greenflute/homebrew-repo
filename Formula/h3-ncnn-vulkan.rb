@@ -14,8 +14,9 @@ class H3NcnnVulkan < Formula
   depends_on :macos
 
   def install
-    release_dir = buildpath/"h3-ncnn-vulkan-#{version}-macos"
-    libexec.install release_dir.children
+    # Homebrew stages this archive in its single top-level directory, so
+    # buildpath already points at h3-ncnn-vulkan-#{version}-macos.
+    libexec.install buildpath.children
     bin.install_symlink libexec/"h3-ncnn-vulkan"
   end
 
