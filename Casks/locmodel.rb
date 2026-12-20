@@ -1,5 +1,5 @@
 cask "locmodel" do
-  version "3.8.0"
+  version "3.8.5"
   sha256 :no_check # The official download page does not publish a checksum.
 
   url "https://dl.locmodel.com/LocModel_#{version}_universal.dmg"
