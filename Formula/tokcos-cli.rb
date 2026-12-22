@@ -3,7 +3,7 @@ class TokcosCli < Formula
 
   desc "Token-efficient AI coding assistant for the terminal"
   homepage "https://www.tokcos.com/"
-  version "2.1.8"
+  version "2.1.9"
 
   livecheck do
     url LATEST_RELEASE_URL
@@ -17,12 +17,12 @@ class TokcosCli < Formula
   on_macos do
     on_arm do
       url "https://tokcos-1328134559.cos.ap-guangzhou.myqcloud.com/tokcos-cli/release/#{version}/tokcos-cli-darwin-arm64.tar.gz"
-      sha256 "28e25fb32fb69020dffddb20015ebd640d34f7d4aed81da43e9253de24b17e64"
+      sha256 "2e368c2b6b45044fa3fb0da5ecade724ddde818cf1573314490e1cd149c7a22f"
     end
 
     on_intel do
       url "https://tokcos-1328134559.cos.ap-guangzhou.myqcloud.com/tokcos-cli/release/#{version}/tokcos-cli-darwin-x64.tar.gz"
-      sha256 "9f161257a4c3d6cd398d2b8fc48691a4ebcfedebfa4bb1ad71b8603f796cd5a7"
+      sha256 "7eea37ceacf788763890813c1e406de2827aba8f4fdefe70896b55496f9abbc0"
     end
   end
 
