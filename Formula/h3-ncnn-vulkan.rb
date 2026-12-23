@@ -1,9 +1,9 @@
 class H3NcnnVulkan < Formula
   desc "ncnn Vulkan implementation of MiniMax-H3 video and audio generation"
   homepage "https://github.com/nihui/h3-ncnn-vulkan"
-  version "20261210"
+  version "20261222"
   url "https://github.com/nihui/h3-ncnn-vulkan/releases/download/#{version}/h3-ncnn-vulkan-#{version}-macos.zip"
-  sha256 "835d3038802797e759828048aa78ece864c529ecf4a513c83dc1995965da2487"
+  sha256 "17ce280849db22d08711b7737b4fb4bd91326a8c6af44de252e24f1459de48ab"
   license "Apache-2.0"
 
   livecheck do
